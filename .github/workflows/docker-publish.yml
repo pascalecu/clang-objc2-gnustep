@@ -21,14 +21,15 @@ jobs:
 
       - name: Extract tag
         run: |
-          echo "TAG=${GITHUB_REF_NAME}" >> $GITHUB_ENV
-          echo "Using tag: ${GITHUB_REF_NAME}"
+            echo "TAG=${GITHUB_REF_NAME}" >> $GITHUB_ENV
+            echo "DOCKER_TAG=${GITHUB_REF_NAME}" >> $GITHUB_ENV
+            echo "Using tag: ${GITHUB_REF_NAME}"
 
       - name: Build image
-        run: make build
+        run: DOCKER_TAG=${TAG} make build
 
       - name: Test image
-        run: make test
+        run: DOCKER_TAG=${TAG} make test
 
       - name: Publish image
-        run: make publishx
+        run: DOCKER_TAG=${TAG} make publishx
