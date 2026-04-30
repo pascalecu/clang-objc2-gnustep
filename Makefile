@@ -9,6 +9,7 @@ DOCKER_IMAGE := $(IMAGE_NAME):clang$(CLANG_VERSION)-ubuntu$(UBUNTU_VERSION)$(DOC
 
 BUILDER ?= mybuilder
 PLATFORMS ?= linux/amd64,linux/arm64
+HOST_ARCH := linux/$(shell uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
 
 OBJECTIVE_C_DEPS := Dockerfile Makefile
 
@@ -21,11 +22,8 @@ META_BUILDER := $(META_DIR)/builder
 SHELL := /bin/bash
 .SHELLFLAGS := -euo pipefail -c
 
-COMMA := ,
-
-BUILDX_ARGS := \
+BUILDX_BASE_ARGS := \
   --builder $(BUILDER) \
-  --platform $(PLATFORMS) \
   --build-arg CLANG_VERSION=$(CLANG_VERSION) \
   --build-arg UBUNTU_VERSION=$(UBUNTU_VERSION) \
   -t $(DOCKER_IMAGE) \
@@ -66,8 +64,8 @@ $(META_BUILD): $(OBJECTIVE_C_DEPS) | $(META_DIR)
 buildx: $(META_BUILDX)
 
 $(META_BUILDX): $(META_BUILDER) $(OBJECTIVE_C_DEPS) | $(META_DIR)
-	@echo "*** Building multi-arch (load): $(DOCKER_IMAGE) ***"
-	docker buildx build $(BUILDX_ARGS) --load
+	@echo "*** Building multi-arch (loading host arch only): $(DOCKER_IMAGE) ***"
+	docker buildx build $(BUILDX_BASE_ARGS) --platform $(HOST_ARCH) --load
 	@rm -f $(META_BUILD)
 	@touch $@
 
@@ -77,6 +75,7 @@ test:
 		$(MAKE) build; \
 	fi
 	@echo "*** Running tests: $(DOCKER_IMAGE) ***"
+	chmod +x test.sh
 	./test.sh $(DOCKER_IMAGE)
 
 .PHONY: publish
@@ -85,9 +84,9 @@ publish: test
 	docker push $(DOCKER_IMAGE)
 
 .PHONY: publishx
-publishx: $(META_BUILDER) $(OBJECTIVE_C_DEPS)
+publishx: $(META_BUILDER) $(OBJECTIVE_C_DEPS) | $(META_DIR)
 	@echo "*** Building + pushing multi-arch: $(DOCKER_IMAGE) ***"
-	docker buildx build $(BUILDX_ARGS) --push
+	docker buildx build $(BUILDX_BASE_ARGS) --platform $(PLATFORMS) --push
 	@touch $(META_BUILDX)
 
 .PHONY: clean
