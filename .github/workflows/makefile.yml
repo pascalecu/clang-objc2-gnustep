@@ -13,11 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Build docker muli-arch images
+      - name: Build Docker multi-arch images
         run: make buildx
 
-      - name: Build docker regular images
+      - name: Build Docker regular images
         run: make build
 
-      - name: Test docker regular images
+      - name: Test Docker regular images
         run: make test
