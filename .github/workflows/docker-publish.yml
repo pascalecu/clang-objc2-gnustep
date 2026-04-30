@@ -1,0 +1,34 @@
+name: Publish CI
+
+on:
+  push:
+    tags: ["clang*"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Log in to Docker
+        env:
+          DOCKER_USER: pascalecu
+          DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
+        run:
+          echo "${DOCKER_TOKEN}" | docker login -u "${DOCKER_USER}"
+          --password-stdin
+
+      - name: Extract tag
+        run: |
+          echo "TAG=${GITHUB_REF_NAME}" >> $GITHUB_ENV
+          echo "Using tag: ${GITHUB_REF_NAME}"
+
+      - name: Build image
+        run: make build
+
+      - name: Test image
+        run: make test
+
+      - name: Publish image
+        run: make publishx
